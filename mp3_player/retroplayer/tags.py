@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from mutagen import MutagenError
+from mutagen.id3 import ID3
 from mutagen.easyid3 import EasyID3
 from mutagen.mp3 import MP3
 
@@ -16,6 +17,7 @@ class Track:
     path: str
     title: str
     artist: str
+    picture: str
     duration: float
 
 
@@ -55,18 +57,25 @@ def read_track(path: str) -> Track:
     title = title_from_filename(path)
     artist = "Unknown"
     duration = 0.0
+    picture: bytes | None = None
 
     try:
-        audio = MP3(file_path)
-        duration = audio.info.length
+        duration = MP3(file_path).info.length
+    except MutagenError:
+        pass
 
-        try:
-            tags = EasyID3(file_path)
-            title = tags.get("title", [title])[0]
-            artist = tags.get("artist", ["Unknown"])[0]
-        except MutagenError:
-            pass
+    try:
+        easy = EasyID3(file_path)
+        title = easy.get("title", [title])[0]
+        artist = easy.get("artist", ["Unknown"])[0]
+    except MutagenError:
+        pass
 
+    try:
+        id3 = ID3(file_path)
+        apic_frames = id3.getall("APIC")
+        if apic_frames:
+            picture = apic_frames[0].data
     except MutagenError:
         pass
 
@@ -75,4 +84,5 @@ def read_track(path: str) -> Track:
         title=title,
         artist=artist,
         duration=duration,
+        picture=picture
     )
