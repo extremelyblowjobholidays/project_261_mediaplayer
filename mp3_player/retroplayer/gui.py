@@ -1,5 +1,7 @@
 """Главное окно плеера на PyQt6."""
 
+from collections.abc import Sequence
+
 from PyQt6.QtCore import QSize, Qt
 from PyQt6.QtWidgets import (
     QFrame,
@@ -13,6 +15,7 @@ from PyQt6.QtWidgets import (
     QStyle,
     QToolButton,
     QTreeWidget,
+    QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
 )
@@ -29,6 +32,8 @@ from retroplayer.style import (
     build_qss,
     load_font,
 )
+from retroplayer.tags import Track
+from retroplayer.utils import format_time
 
 Icon = QStyle.StandardPixmap
 HORIZONTAL = Qt.Orientation.Horizontal
@@ -67,6 +72,33 @@ class MainWindow(QMainWindow):
         layout.setSpacing(0)
         layout.addLayout(self._player_layout(), 58)
         layout.addWidget(self._playlist_panel(), 42)
+
+    def set_playlist_tracks(
+        self, tracks: Sequence[Track], current_index: int
+    ) -> None:
+        """Отображает треки и выделяет текущую строку.
+
+        Args:
+            tracks: Треки в порядке плейлиста.
+            current_index: Индекс текущего трека. При -1 или выходе за
+                границы списка выделение снимается.
+
+        Raises:
+            ValueError: Длительность трека отрицательная или неконечная.
+        """
+        rows = []
+        for track in tracks:
+            row = QTreeWidgetItem([track.title, format_time(track.duration)])
+            row.setToolTip(0, track.title)
+            row.setTextAlignment(
+                1, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+            )
+            rows.append(row)
+
+        self.tracks.clear()
+        self.tracks.addTopLevelItems(rows)
+        if 0 <= current_index < len(rows):
+            self.tracks.setCurrentItem(rows[current_index])
 
     def _player_layout(self) -> QVBoxLayout:
         """Собирает обложку и панель управления.

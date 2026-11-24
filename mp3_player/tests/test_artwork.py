@@ -1,20 +1,10 @@
 """Проверки встроенной обложки без звукового устройства."""
 
-import os
-
 import pytest
 from PyQt6.QtCore import QBuffer, QIODevice
 from PyQt6.QtGui import QColor, QImage
-from PyQt6.QtWidgets import QApplication
 
 from retroplayer.artwork import TrackArtwork
-
-
-@pytest.fixture(scope="module")
-def app():
-    """Подготавливает Qt без открытия системного окна."""
-    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-    return QApplication.instance() or QApplication([])
 
 
 @pytest.fixture
