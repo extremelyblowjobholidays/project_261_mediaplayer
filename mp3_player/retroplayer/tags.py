@@ -12,7 +12,7 @@ from retroplayer.errors import PlaylistError
 
 @dataclass
 class Track:
-    """Один трек."""
+    """Один трек"""
     path: str
     title: str
     artist: str
@@ -20,13 +20,13 @@ class Track:
 
 
 def title_from_filename(path: str) -> str:
-    """Получает название трека из имени файла.
+    """Получает название трека из имени файла
 
     Args:
-        path: Путь к аудиофайлу.
+        path: Путь к аудиофайлу
 
     Returns:
-        Название трека без расширения.
+        Название трека без расширения
     """
     title = Path(path).stem
     title = title.replace("_", " ").strip()
@@ -36,16 +36,16 @@ def title_from_filename(path: str) -> str:
 
 
 def read_track(path: str) -> Track:
-    """Считывает информацию о музыкальном треке.
+    """Считывает информацию о музыкальном треке
 
     Args:
-        path: Путь к MP3-файлу.
+        path: путь к MP3 файлу
 
     Returns:
-        Объект Track с информацией о композиции.
+        объект Track с информацией о песне
 
     Raises:
-        PlaylistError: Если файл не существует.
+        PlaylistError: если файл не существует
     """
     file_path = Path(path)
 
