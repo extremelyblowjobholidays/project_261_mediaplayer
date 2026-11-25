@@ -56,7 +56,7 @@ python -m pytest tests/test_artwork.py tests/test_ui_logic.py
 
 ## Запуск после объединения работ команды
 
-В каталоге `mp3_player/` запустите общие тесты и приложение.
+Из корня клона запустите все тесты командой `python -m pytest` через Python из виртуального окружения. Из каталога `mp3_player/` работают следующие команды.
 
 ```bash
 python -m pytest

@@ -9,7 +9,7 @@ from retroplayer.tags import Track, read_track
 
 
 class Playlist:
-    """Плейлист (заглушка: тела методов пока пустые)."""
+    """Плейлист локальных MP3 с выбором трека и хранением в JSON."""
 
     def __init__(self):
         self.tracks = []
