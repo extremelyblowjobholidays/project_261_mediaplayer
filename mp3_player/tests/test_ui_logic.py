@@ -1,6 +1,7 @@
 """Проверки строк плейлиста и форматирования времени."""
 
 import pytest
+from PyQt6.QtCore import QPoint
 
 from retroplayer.gui import MainWindow
 from retroplayer.tags import Track
@@ -15,6 +16,22 @@ def window(app):
         yield player_window
     finally:
         player_window.close()
+
+
+def test_cover_stays_above_controls(window, app):
+    """Проверяет вертикальную раскладку при минимальном размере окна."""
+    window.resize(window.minimumSize())
+    window.show()
+    app.processEvents()
+
+    widgets = (
+        window.art, window.title, window.artist,
+        window.progress, window.toggle, window.volume,
+    )
+    for upper, lower in zip(widgets, widgets[1:]):
+        upper_bottom = upper.mapTo(window, QPoint(0, upper.height()))
+        lower_top = lower.mapTo(window, QPoint(0, 0))
+        assert upper_bottom.y() <= lower_top.y()
 
 
 def test_playlist_rows(window):

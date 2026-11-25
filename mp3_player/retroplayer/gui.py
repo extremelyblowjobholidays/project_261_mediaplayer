@@ -5,6 +5,7 @@ from collections.abc import Sequence
 from PyQt6.QtCore import QSize, Qt
 from PyQt6.QtWidgets import (
     QFrame,
+    QGridLayout,
     QHBoxLayout,
     QHeaderView,
     QLabel,
@@ -16,7 +17,6 @@ from PyQt6.QtWidgets import (
     QToolButton,
     QTreeWidget,
     QTreeWidgetItem,
-    QVBoxLayout,
     QWidget,
 )
 
@@ -37,6 +37,7 @@ from retroplayer.utils import format_time
 
 Icon = QStyle.StandardPixmap
 HORIZONTAL = Qt.Orientation.Horizontal
+NO_TRACK = "Трек не выбран"
 
 
 class MainWindow(QMainWindow):
@@ -100,24 +101,25 @@ class MainWindow(QMainWindow):
         if 0 <= current_index < len(rows):
             self.tracks.setCurrentItem(rows[current_index])
 
-    def _player_layout(self) -> QVBoxLayout:
+    def _player_layout(self) -> QGridLayout:
         """Собирает обложку и панель управления.
 
         Returns:
-            Вертикальная раскладка левой части окна.
+            Раскладка левой части окна.
         """
-        layout = QVBoxLayout()
+        layout = QGridLayout()
         layout.setContentsMargins(MARGIN, MARGIN, MARGIN, MARGIN)
         layout.setSpacing(GAP)
+        layout.setColumnStretch(1, 1)
+        layout.setRowMinimumHeight(0, ART_MIN)
+        layout.setRowStretch(6, 1)
 
+        center = Qt.AlignmentFlag.AlignHCenter
         self.art = TrackArtwork()
-        self.art.setSizePolicy(
-            QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed
-        )
         self.art.setFixedSize(ART_MIN, ART_MIN)
-        layout.addWidget(self.art, 0, Qt.AlignmentFlag.AlignHCenter)
+        layout.addWidget(self.art, 0, 0, 1, 3, center)
 
-        self.title = QLabel("Трек не выбран", objectName="title")
+        self.title = QLabel(NO_TRACK, objectName="title")
         self.artist = QLabel(objectName="artist")
         for label in (self.title, self.artist):
             label.setTextFormat(Qt.TextFormat.PlainText)
@@ -125,33 +127,30 @@ class MainWindow(QMainWindow):
             label.setSizePolicy(
                 QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed
             )
-            layout.addWidget(label)
+        layout.addWidget(self.title, 1, 0, 1, 3)
+        layout.addWidget(self.artist, 2, 0, 1, 3)
 
-        seek = QHBoxLayout()
         self.elapsed = QLabel("00:00", objectName="trackTime")
         self.duration = QLabel("00:00", objectName="trackTime")
         self.progress = QSlider(
             HORIZONTAL, maximum=0, accessibleName="Перемотка",
             tracking=False, enabled=False,
         )
-        seek.addWidget(self.elapsed)
-        seek.addWidget(self.progress, 1)
-        seek.addWidget(self.duration)
-        layout.addLayout(seek)
+        layout.addWidget(self.elapsed, 3, 0)
+        layout.addWidget(self.progress, 3, 1)
+        layout.addWidget(self.duration, 3, 2)
 
         transport = QHBoxLayout()
-        transport.addStretch()
         self.prev = self._button("Предыдущий трек", Icon.SP_MediaSkipBackward)
         self.toggle = self._button("Воспроизвести", Icon.SP_MediaPlay)
         self.next = self._button("Следующий трек", Icon.SP_MediaSkipForward)
         for button in (self.prev, self.toggle, self.next):
             transport.addWidget(button)
-        transport.addStretch()
-        layout.addLayout(transport)
+        layout.addLayout(transport, 4, 0, 1, 3, center)
 
         volume_row = QHBoxLayout()
-        volume_row.addStretch()
         speaker = QLabel()
+        speaker.setFixedSize(20, 20)
         speaker.setPixmap(
             self.style().standardIcon(Icon.SP_MediaVolume).pixmap(20, 20)
         )
@@ -161,9 +160,7 @@ class MainWindow(QMainWindow):
         self.volume.setFixedWidth(VOLUME_WIDTH)
         volume_row.addWidget(speaker)
         volume_row.addWidget(self.volume)
-        volume_row.addStretch()
-        layout.addLayout(volume_row)
-        layout.addStretch(1)
+        layout.addLayout(volume_row, 5, 0, 1, 3, center)
         return layout
 
     def _playlist_panel(self) -> QFrame:
@@ -173,15 +170,15 @@ class MainWindow(QMainWindow):
             Панель плейлиста для правой части окна.
         """
         panel = QFrame(objectName="playlistPanel")
-        layout = QVBoxLayout(panel)
+        layout = QGridLayout(panel)
         layout.setContentsMargins(MARGIN, MARGIN, MARGIN, MARGIN)
         layout.setSpacing(GAP)
+        layout.setColumnStretch(0, 1)
+        layout.setRowStretch(1, 1)
 
-        header = QHBoxLayout()
         self.add_button = QPushButton("Добавить MP3", enabled=False)
-        header.addWidget(QLabel("Плейлист", objectName="heading"), 1)
-        header.addWidget(self.add_button)
-        layout.addLayout(header)
+        layout.addWidget(QLabel("Плейлист", objectName="heading"), 0, 0)
+        layout.addWidget(self.add_button, 0, 1)
 
         self.tracks = QTreeWidget(
             headerHidden=True, rootIsDecorated=False, accessibleName="Плейлист"
@@ -190,8 +187,10 @@ class MainWindow(QMainWindow):
         columns = self.tracks.header()
         columns.setStretchLastSection(False)
         columns.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        columns.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
-        layout.addWidget(self.tracks, 1)
+        columns.setSectionResizeMode(
+            1, QHeaderView.ResizeMode.ResizeToContents
+        )
+        layout.addWidget(self.tracks, 1, 0, 1, 2)
         return panel
 
     def _button(self, label: str, symbol: Icon) -> QToolButton:
