@@ -17,8 +17,8 @@ class Track:
     path: str
     title: str
     artist: str
-    picture: str
     duration: float
+    picture: bytes | None
 
 
 def title_from_filename(path: str) -> str:

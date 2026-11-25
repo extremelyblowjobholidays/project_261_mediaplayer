@@ -1,10 +1,11 @@
 # playlist.py
 import json
+import base64
 import random
 from pathlib import Path
 
 from retroplayer.errors import PlaylistError
-from retroplayer.tags import read_track
+from retroplayer.tags import Track, read_track
 
 
 class Playlist:
@@ -194,6 +195,113 @@ class Playlist:
         return self.current()
 
     
-    def save(self, json_path): 
-        pass
-    def load(self, json_path): pass
+    def save(self, json_path):
+        """сохраняет плейлист в JSON-файл
+
+        Args:
+            json_path: путь к файлу для сохранения плейлиста
+        """
+        data = {
+            "tracks": [
+                {
+                    "path": track.path,
+                    "title": track.title,
+                    "artist": track.artist,
+                    "picture": (base64.b64encode(track.picture).decode("ascii") if track.picture is not None else None),
+                    "duration": track.duration,
+                }
+                for track in self.tracks
+            ],
+            "current": (
+                self.current().path
+                if self.current() is not None
+                else None
+            ),
+            "shuffle": self.shuffle,
+            "repeat": self.repeat,
+        }
+
+        with open(json_path, "w", encoding="utf-8") as file:
+            json.dump(data, file, ensure_ascii=False, indent=4)
+
+            
+    def load(self, json_path):
+        """загружает плейлист из JSON-файла
+
+        Args:
+            json_path: путь к JSON-файлу с сохранённым плейлистом
+
+        Raises:
+            PlaylistError: если JSON повреждён или имеет неправильную структуру
+        """
+        json_file = Path(json_path)
+
+        if not json_file.is_file():
+            return
+
+        try:
+            with open(json_file, "r", encoding="utf-8") as file:
+                data = json.load(file)
+        except (json.JSONDecodeError, UnicodeDecodeError) as error:
+            raise PlaylistError("Не удалось прочитать файл плейлиста") from error
+
+        if not isinstance(data, dict):
+            raise PlaylistError("Некорректный формат плейлиста")
+
+        try:
+            loaded_tracks = []
+
+            for track_data in data["tracks"]:
+                if not isinstance(track_data, dict):
+                    raise ValueError("Некорректная запись трека")
+
+                track_path = Path(track_data["path"])
+
+                if not track_path.is_file():
+                    continue
+
+                picture_data = track_data.get("picture")
+
+                picture = (
+                    base64.b64decode(picture_data, validate=True)
+                    if picture_data is not None
+                    else None
+                )
+
+                loaded_tracks.append(
+                    Track(
+                        path=track_data["path"],
+                        title=track_data["title"],
+                        artist=track_data["artist"],
+                        duration=track_data["duration"],
+                        picture=picture,
+                    )
+                )
+
+            current_path = data["current"]
+            shuffle = data["shuffle"]
+            repeat = data["repeat"]
+
+            if not isinstance(shuffle, bool):
+                raise ValueError("Некорректное значение shuffle")
+
+            if repeat not in ("off", "one", "all"):
+                raise ValueError("Некорректное значение repeat")
+
+        except (KeyError, TypeError, ValueError) as error:
+            raise PlaylistError("Некорректные данные плейлиста") from error
+
+        self.tracks = loaded_tracks
+        self.shuffle = shuffle
+        self.repeat = repeat
+
+        self.index = -1
+
+        if loaded_tracks:
+            for index, track in enumerate(loaded_tracks):
+                if track.path == current_path:
+                    self.index = index
+                    break
+
+            if self.index == -1:
+                self.index = 0
