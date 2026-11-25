@@ -1,11 +1,20 @@
-"""Проверки строк плейлиста и форматирования времени."""
+"""Проверки раскладки, плейлиста и управления звуком."""
+
+from types import SimpleNamespace
 
 import pytest
 from PyQt6.QtCore import QPoint
 
 from retroplayer.gui import MainWindow
-from retroplayer.tags import Track
 from retroplayer.utils import format_time
+
+
+def track(path, title, duration):
+    """Создаёт метаданные для проверки виджетов."""
+    return SimpleNamespace(
+        path=path, title=title, artist="Артист",
+        duration=duration, picture=None,
+    )
 
 
 @pytest.fixture
@@ -37,8 +46,8 @@ def test_cover_stays_above_controls(window, app):
 def test_playlist_rows(window):
     """Проверяет порядок, длительность и выделение текущей строки."""
     tracks = [
-        Track("first.mp3", "Первый", "Артист", 125.8),
-        Track("second.mp3", "Второй", "Артист", 0.0),
+        track("first.mp3", "Первый", 125.8),
+        track("second.mp3", "Второй", 0.0),
     ]
     window.set_playlist_tracks(tracks, 1)
 
@@ -54,7 +63,7 @@ def test_playlist_rows(window):
 @pytest.mark.parametrize("current_index", [-1, 1])
 def test_playlist_without_current_track(window, current_index):
     """Снимает выделение для отсутствующего или неверного индекса."""
-    tracks = [Track("first.mp3", "Первый", "Артист", 60.0)]
+    tracks = [track("first.mp3", "Первый", 60.0)]
     window.set_playlist_tracks(tracks, 0)
     assert window.tracks.selectedItems()
 
@@ -65,9 +74,7 @@ def test_playlist_without_current_track(window, current_index):
 
 def test_empty_playlist(window):
     """Удаляет старые строки при получении пустого списка."""
-    window.set_playlist_tracks(
-        [Track("old.mp3", "Старый", "Артист", 60.0)], 0
-    )
+    window.set_playlist_tracks([track("old.mp3", "Старый", 60.0)], 0)
     window.set_playlist_tracks([], -1)
     assert window.tracks.topLevelItemCount() == 0
     assert window.tracks.currentItem() is None
@@ -75,13 +82,9 @@ def test_empty_playlist(window):
 
 def test_invalid_duration_keeps_previous_rows(window):
     """Сохраняет старый список, если новый содержит неверное время."""
-    window.set_playlist_tracks(
-        [Track("old.mp3", "Старый", "Артист", 60.0)], 0
-    )
+    window.set_playlist_tracks([track("old.mp3", "Старый", 60.0)], 0)
     with pytest.raises(ValueError):
-        window.set_playlist_tracks(
-            [Track("new.mp3", "Новый", "Артист", -1.0)], 0
-        )
+        window.set_playlist_tracks([track("new.mp3", "Новый", -1.0)], 0)
     assert window.tracks.topLevelItemCount() == 1
     assert window.tracks.currentItem().text(0) == "Старый"
 
