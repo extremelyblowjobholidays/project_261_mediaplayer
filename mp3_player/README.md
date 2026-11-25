@@ -19,31 +19,39 @@
 | Б | Плейлист, чтение метаданных и обложек MP3, аргументы запуска, пути и исключения | `retroplayer/playlist.py`, `retroplayer/tags.py`, `retroplayer/cli.py`, `retroplayer/paths.py`, `retroplayer/errors.py`, `tests/test_playlist.py`, `tests/test_tags.py`, `tests/test_cli.py`, `tests/test_paths.py` |
 | В | Окно, элементы управления, оформление, показ обложки и сборка приложения | `main.py`, `retroplayer/gui.py`, `retroplayer/style.py`, `retroplayer/artwork.py`, `retroplayer/utils.py`, `retroplayer/fonts/`, `tests/test_artwork.py`, `tests/test_ui_logic.py` |
 
-Обложку можно проверить отдельно от звукового модуля. Для запуска всего окна нужны реализации А и Б и согласованный API плейлиста. Автопереход зависит от состояния окончания трека в звуковом модуле. Для обложки окно ожидает `read_cover(path)`, которая возвращает байты изображения или `None`.
+Интерфейс можно проверить отдельно от звукового модуля. Для запуска плеера нужны реализации звука, плейлиста, метаданных и настроек. Обложка приходит в `Track.picture` в виде байтов изображения или `None`. Автопереход срабатывает, когда звуковой модуль сообщает `PlaybackState.ENDED`.
 
 Шрифт Manrope распространяется по лицензии SIL Open Font License. [Лицензия](retroplayer/fonts/OFL.txt) · [Источник шрифта](https://github.com/google/fonts/tree/main/ofl/manrope)
 
 ## Установка
 
-Команды рассчитаны на Python 3.12. В корне клонированного репозитория перейдите в каталог `mp3_player/` и создайте виртуальное окружение.
+Команды рассчитаны на Python 3.12. Выполняйте их из корня клонированного репозитория.
+
+### Windows PowerShell
+
+```powershell
+cd mp3_player
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+В следующих разделах запускайте `python` через `.\.venv\Scripts\python.exe`. Этот способ работает без активации окружения.
+
+### macOS и Linux
 
 ```bash
 cd mp3_player
 python3 -m venv .venv
-```
-
-В macOS и Linux активируйте окружение командой `source .venv/bin/activate`. В Windows PowerShell используйте `.\.venv\Scripts\Activate.ps1`. Затем установите зависимости.
-
-```bash
+source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-## Локальная проверка обложки
+## Локальная проверка интерфейса
 
-Запустите тесты обложки из каталога `mp3_player/` в активированном окружении.
+Запустите тесты интерфейса из каталога `mp3_player/` через Python из виртуального окружения.
 
 ```bash
-python -m pytest tests/test_artwork.py
+python -m pytest tests/test_artwork.py tests/test_ui_logic.py
 ```
 
 ## Запуск после объединения работ команды
@@ -51,7 +59,7 @@ python -m pytest tests/test_artwork.py
 В каталоге `mp3_player/` запустите общие тесты и приложение.
 
 ```bash
-pytest
+python -m pytest
 python main.py
 ```
 
