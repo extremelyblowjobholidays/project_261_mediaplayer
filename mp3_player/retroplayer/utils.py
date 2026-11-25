@@ -17,5 +17,5 @@ def format_time(seconds: float) -> str:
     """
     if not isfinite(seconds) or seconds < 0:
         raise ValueError("Некорректное время.")
-    minutes, whole_seconds = divmod(int(seconds), 60)
-    return f"{minutes:02d}:{whole_seconds:02d}"
+    minutes, remaining_seconds = divmod(int(seconds), 60)
+    return f"{minutes:02d}:{remaining_seconds:02d}"

@@ -1,6 +1,7 @@
 """Палитра и размеры окна."""
 
 from pathlib import Path
+from string import Template
 
 from PyQt6.QtGui import QFontDatabase
 
@@ -25,13 +26,13 @@ def load_font() -> str | None:
     """
     if "Manrope" in QFontDatabase.families():
         return "Manrope"
-    path = Path(__file__).with_name("fonts") / "Manrope.ttf"
-    font_id = QFontDatabase.addApplicationFont(str(path))
+    font_path = Path(__file__).with_name("fonts") / "Manrope.ttf"
+    font_id = QFontDatabase.addApplicationFont(str(font_path))
     families = QFontDatabase.applicationFontFamilies(font_id)
     return families[0] if families else None
 
 
-def build_qss(colors=None, *, family: str | None = None):
+def build_qss(colors=None, *, family: str | None = None) -> str:
     """Собирает стили окна.
 
     Args:
@@ -44,56 +45,10 @@ def build_qss(colors=None, *, family: str | None = None):
     Raises:
         ValueError: В палитре отсутствует обязательный цвет.
     """
-    c = COLORS if colors is None else colors
-    if missing := COLORS.keys() - c.keys():
+    palette = COLORS if colors is None else colors
+    missing = COLORS.keys() - palette.keys()
+    if missing:
         raise ValueError(f"Не хватает цветов: {', '.join(sorted(missing))}")
     font_rule = f'QWidget {{ font-family: "{family}"; }}' if family else ""
-    return f"""
-    {font_rule}
-    QMainWindow {{ background: {c['base']}; }}
-    QLabel, QStatusBar {{ color: {c['ink']}; font-size: 13px; }}
-    QLabel#title {{ font-size: 20px; font-weight: 600; }}
-    QLabel#heading {{ font-size: 17px; font-weight: 600; }}
-    QLabel#artist, QLabel#trackTime {{ color: {c['muted']}; font-size: 12px; }}
-    QFrame#playlistPanel {{
-        background: {c['panel']}; border-left: 1px solid {c['line']};
-    }}
-    QTreeWidget {{
-        color: {c['ink']}; background: transparent;
-        border: 0; font-size: 13px; show-decoration-selected: 1;
-    }}
-    QTreeWidget::item {{
-        padding: 6px 6px; border-bottom: 1px solid {c['line']};
-    }}
-    QTreeWidget::item:selected {{
-        background: {c['selected']}; color: {c['ink']};
-    }}
-    QPushButton {{
-        background: {c['base']}; color: {c['ink']};
-        border: 1px solid {c['line']}; border-radius: 7px;
-        padding: 5px 9px; font-size: 12px;
-    }}
-    QToolButton {{
-        background: transparent; border: 1px solid transparent;
-        border-radius: 7px;
-    }}
-    QPushButton:hover, QToolButton:hover {{ background: {c['selected']}; }}
-    QPushButton:focus, QToolButton:focus {{
-        border: 1px solid {c['accent']};
-    }}
-    QSlider {{ background: transparent; border: none; }}
-    QSlider::groove:horizontal {{
-        height: 4px; border-radius: 2px; background: {c['line']};
-    }}
-    QSlider::sub-page:horizontal {{
-        border-radius: 2px; background: {c['accent']};
-    }}
-    QSlider::add-page:horizontal {{
-        border-radius: 2px; background: {c['line']};
-    }}
-    QSlider::handle:horizontal {{
-        background: {c['panel']}; border: 1px solid {c['accent']};
-        border-radius: 7px; width: 13px; margin: -5px 0;
-    }}
-    QSlider::handle:horizontal:focus {{ background: {c['selected']}; }}
-    """
+    template = Path(__file__).with_suffix(".qss").read_text(encoding="utf-8")
+    return Template(template).substitute(palette, font_rule=font_rule)

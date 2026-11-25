@@ -1,0 +1,47 @@
+$font_rule
+QMainWindow { background: $base; }
+QLabel, QStatusBar { color: $ink; font-size: 13px; }
+QLabel#title { font-size: 20px; font-weight: 600; }
+QLabel#heading { font-size: 17px; font-weight: 600; }
+QLabel#artist, QLabel#trackTime { color: $muted; font-size: 12px; }
+QFrame#playlistPanel {
+    background: $panel; border-left: 1px solid $line;
+}
+QTreeWidget {
+    color: $ink; background: transparent;
+    border: 0; font-size: 13px; show-decoration-selected: 1;
+}
+QTreeWidget::item {
+    padding: 6px 6px; border-bottom: 1px solid $line;
+}
+QTreeWidget::item:selected {
+    background: $selected; color: $ink;
+}
+QPushButton {
+    background: $base; color: $ink;
+    border: 1px solid $line; border-radius: 7px;
+    padding: 5px 9px; font-size: 12px;
+}
+QToolButton {
+    background: transparent; border: 1px solid transparent;
+    border-radius: 7px;
+}
+QPushButton:hover, QToolButton:hover { background: $selected; }
+QPushButton:focus, QToolButton:focus {
+    border: 1px solid $accent;
+}
+QSlider { background: transparent; border: none; }
+QSlider::groove:horizontal {
+    height: 4px; border-radius: 2px; background: $line;
+}
+QSlider::sub-page:horizontal {
+    border-radius: 2px; background: $accent;
+}
+QSlider::add-page:horizontal {
+    border-radius: 2px; background: $line;
+}
+QSlider::handle:horizontal {
+    background: $panel; border: 1px solid $accent;
+    border-radius: 7px; width: 13px; margin: -5px 0;
+}
+QSlider::handle:horizontal:focus { background: $selected; }
