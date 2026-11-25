@@ -1,10 +1,14 @@
 """Проверки раскладки, плейлиста и управления звуком."""
 
+from enum import Enum, auto
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 from PyQt6.QtCore import QPoint
+from PyQt6.QtWidgets import QFileDialog
 
+from retroplayer.errors import PlayerError
 from retroplayer.gui import MainWindow
 from retroplayer.utils import format_time
 
@@ -102,3 +106,95 @@ def test_format_time_rejects_invalid_values(seconds):
     """Отклоняет отрицательные и неконечные числа."""
     with pytest.raises(ValueError):
         format_time(seconds)
+
+
+def test_stop_play_keeps_position(window, tmp_path, monkeypatch):
+    """Выделение другой строки не сбрасывает паузу и позицию трека."""
+    class State(Enum):
+        READY = auto()
+        PLAYING = auto()
+        PAUSED = auto()
+        ENDED = auto()
+
+    current = track("first.mp3", "Первый", 60.0)
+    other = track("second.mp3", "Второй", 60.0)
+    playlist = Mock(tracks=[current, other], index=0)
+    playlist.current.return_value = current
+    playlist.add_files.return_value = 0
+    snapshot = SimpleNamespace(
+        state=State.PLAYING, duration=60.0, position=12.5, volume=0.4
+    )
+    player = Mock()
+    player.snapshot.return_value = snapshot
+    player.pause.side_effect = lambda: setattr(snapshot, "state", State.PAUSED)
+    player.play.side_effect = lambda: setattr(snapshot, "state", State.PLAYING)
+
+    window.connect_player(tmp_path, player, playlist, State)
+    assert window.progress.value() == 12500
+    assert window.volume.value() == 40
+
+    window.toggle.click()
+    player.pause.assert_called_once_with()
+    assert not player.play.called
+    selected_row = window.tracks.topLevelItem(1)
+    window.tracks.setCurrentItem(selected_row)
+    monkeypatch.setattr(
+        QFileDialog, "getOpenFileNames", lambda *args: ([current.path], "")
+    )
+    window.add_button.click()
+    playlist.add_files.assert_called_once_with([current.path])
+    assert window.tracks.currentItem() is selected_row
+    window.toggle.click()
+    player.play.assert_called_once_with()
+
+    assert window.progress.value() == 12500
+    assert playlist.index == 0
+    assert window.title.text() == "Первый"
+    player.load.assert_not_called()
+    player.seek.assert_not_called()
+    player.set_volume.assert_not_called()
+    playlist.next.assert_not_called()
+
+
+def test_play_error_keeps_loaded_track_selected(window, tmp_path):
+    """Показывает загруженный файл, даже если запуск звука завершился ошибкой."""
+    class State(Enum):
+        EMPTY = auto()
+        READY = auto()
+        PLAYING = auto()
+        PAUSED = auto()
+        ENDED = auto()
+
+    first = track("first.mp3", "Первый", 60.0)
+    second = track("second.mp3", "Второй", 120.0)
+    playlist = Mock(tracks=[first, second], index=0)
+    playlist.current.side_effect = lambda: playlist.tracks[playlist.index]
+    playlist.set_current.side_effect = lambda row: setattr(playlist, "index", row)
+
+    def next_track():
+        playlist.index = 1
+        return second
+
+    playlist.next.side_effect = next_track
+    snapshot = SimpleNamespace(
+        state=State.PLAYING, duration=60.0, position=12.5, volume=0.4
+    )
+    player = Mock(snapshot=Mock(return_value=snapshot))
+
+    def load_second(path, duration):
+        snapshot.state = State.READY
+        snapshot.duration = duration
+        snapshot.position = 0.0
+
+    player.load.side_effect = load_second
+    player.play.side_effect = PlayerError("Ошибка запуска")
+    window.connect_player(tmp_path, player, playlist, State)
+
+    window.next.click()
+
+    player.load.assert_called_once_with(second.path, 120.0)
+    assert playlist.index == 1
+    assert window.title.text() == "Второй"
+    assert window.duration.text() == "02:00"
+    assert window.tracks.currentItem() is window.tracks.topLevelItem(1)
+    assert window.statusBar().currentMessage() == "Ошибка запуска"
