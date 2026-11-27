@@ -111,10 +111,18 @@ class AudioPlayer:
         """Ручной Stop: ставит звук на паузу и сохраняет позицию.
 
         В любом состоянии, кроме PLAYING, ничего не делает.
+
+        Raises:
+            PlayerError: pygame не смог поставить звук на паузу.
         """
         if self.snapshot().state is not PlaybackState.PLAYING:
             return
-        pygame.mixer.music.pause()
+        try:
+            pygame.mixer.music.pause()
+        except pygame.error as error:
+            raise PlayerError(
+                f"Не удалось поставить на паузу: {error}"
+            ) from error
         self._state = PlaybackState.PAUSED
 
     def seek(self, seconds: float) -> None:
