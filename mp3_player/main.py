@@ -19,8 +19,7 @@ def main(argv: list[str] | None = None) -> int:
         Код завершения Qt или 1 при ошибке.
     """
     try:
-        from retroplayer.cli import parse_args
-        from retroplayer.paths import make_config
+        from retroplayer.cli import make_config, parse_args
         from retroplayer.playback import PlaybackState
         from retroplayer.player import AudioPlayer
         from retroplayer.playlist import Playlist
