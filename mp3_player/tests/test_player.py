@@ -184,6 +184,15 @@ def test_stop_keeps_position_and_resume_uses_unpause(player, mixer):
     assert player.snapshot().state is PlaybackState.PLAYING
 
 
+def test_pause_error_gives_player_error(player, mixer):
+    player.play()
+    mixer.music.fail = "pause"
+    with pytest.raises(PlayerError) as info:
+        player.pause()
+    assert isinstance(info.value.__cause__, FakeError)
+    assert player.snapshot().state is PlaybackState.PLAYING
+
+
 def test_seek_while_playing_restarts_from_target(player, mixer):
     player.play()
     player.seek(30)
