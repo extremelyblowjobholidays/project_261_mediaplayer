@@ -49,6 +49,9 @@ class Playlist:
 
             track = read_track(file_path)
 
+            if track.duration == 0.0:
+                continue
+            
             self.tracks.append(track)
             existing_paths.add(normalized_path)
             added += 1
