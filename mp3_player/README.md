@@ -17,9 +17,9 @@
 | --- | --- | --- |
 | А | Воспроизведение, пауза, перемотка, громкость и состояние трека | `retroplayer/player.py`, `retroplayer/playback.py`, `tests/test_player.py`, `tests/test_playback.py` |
 | Б | Плейлист, чтение метаданных и обложек MP3, аргументы запуска, пути и исключения | `retroplayer/playlist.py`, `retroplayer/tags.py`, `retroplayer/cli.py`, `retroplayer/paths.py`, `retroplayer/errors.py`, `tests/test_playlist.py`, `tests/test_tags.py`, `tests/test_cli.py`, `tests/test_paths.py` |
-| В | Окно, элементы управления, оформление, показ обложки и сборка приложения | `main.py`, `retroplayer/gui.py`, `retroplayer/style.py`, `retroplayer/artwork.py`, `retroplayer/utils.py`, `retroplayer/fonts/`, `tests/test_artwork.py`, `tests/test_ui_logic.py` |
+| В | Окно, элементы управления, оформление, показ обложки и сборка приложения | `main.py`, `retroplayer/gui.py`, `retroplayer/style.py`, `retroplayer/style.qss`, `retroplayer/artwork.py`, `retroplayer/utils.py`, `retroplayer/fonts/`, `tests/test_artwork.py`, `tests/test_ui_logic.py`, `tests/test_main.py` |
 
-Интерфейс можно проверить отдельно от звукового модуля. Для запуска плеера нужны реализации звука, плейлиста, метаданных и настроек. Обложка приходит в `Track.picture` в виде байтов изображения или `None`. Автопереход срабатывает, когда звуковой модуль сообщает `PlaybackState.ENDED`.
+Обложка приходит в `Track.picture` в виде байтов изображения или `None`. Автопереход срабатывает, когда звуковой модуль сообщает `PlaybackState.ENDED`.
 
 Шрифт Manrope распространяется по лицензии SIL Open Font License. [Лицензия](retroplayer/fonts/OFL.txt) · [Источник шрифта](https://github.com/google/fonts/tree/main/ofl/manrope)
 
@@ -46,25 +46,28 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-## Локальная проверка интерфейса
+## Запуск
 
-Запустите тесты интерфейса из каталога `mp3_player/` через Python из виртуального окружения.
-
-```bash
-python -m pytest tests/test_artwork.py tests/test_ui_logic.py
-```
-
-## Запуск после объединения работ команды
-
-Из корня клона запустите все тесты командой `python -m pytest` через Python из виртуального окружения. Из каталога `mp3_player/` работают следующие команды.
+Запустите плеер из каталога `mp3_player/` через Python из виртуального окружения.
 
 ```bash
-python -m pytest
 python main.py
 ```
 
-При запуске можно указать свои пути к папке музыки, папке данных и файлу плейлиста.
+При запуске можно указать свои пути к папке музыки, папке данных и файлу плейлиста. Относительные пути отсчитываются от текущего каталога.
 
 ```bash
 python main.py --music-dir music --data-dir data --playlist lists/main.json
 ```
+
+## Тесты
+
+Запустите все тесты из каталога `mp3_player/` через Python из виртуального окружения.
+
+```bash
+python -m pytest
+```
+
+При активированном окружении та же команда работает из корня клона.
+
+Чтобы проверить только часть В из `mp3_player/`, добавьте к команде пути `tests/test_artwork.py`, `tests/test_ui_logic.py` и `tests/test_main.py`.
