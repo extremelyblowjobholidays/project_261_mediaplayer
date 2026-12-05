@@ -20,7 +20,6 @@ def main(argv: list[str] | None = None) -> int:
     """
     try:
         from retroplayer.cli import make_config, parse_args
-        from retroplayer.playback import PlaybackState
         from retroplayer.player import AudioPlayer
         from retroplayer.playlist import Playlist
     except ImportError as error:
@@ -34,9 +33,7 @@ def main(argv: list[str] | None = None) -> int:
         playlist.load(config.playlist_file)
         with closing(AudioPlayer()) as player:
             window = MainWindow()
-            window.connect_player(
-                config.music_dir, player, playlist, PlaybackState
-            )
+            window.connect_player(config.music_dir, player, playlist)
             window.show()
             result = app.exec()
             playlist.save(config.playlist_file)

@@ -1,6 +1,5 @@
 """Проверки раскладки, плейлиста и управления звуком."""
 
-from enum import Enum, auto
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -10,14 +9,15 @@ from PyQt6.QtWidgets import QFileDialog
 
 from retroplayer.errors import PlayerError
 from retroplayer.gui import MainWindow
+from retroplayer.playback import PlaybackState
+from retroplayer.playlist import Playlist
 from retroplayer.utils import format_time
 
 
 def track(path, title, duration):
     """Создаёт метаданные для проверки виджетов."""
     return SimpleNamespace(
-        path=path, title=title, artist="Артист",
-        duration=duration, picture=None,
+        path=path, title=title, artist="Артист", duration=duration
     )
 
 
@@ -25,20 +25,35 @@ def track(path, title, duration):
 def window(app):
     """Предоставляет окно и закрывает его после теста."""
     player_window = MainWindow()
-    try:
-        yield player_window
-    finally:
-        player_window.close()
+    yield player_window
+    player_window.close()
 
 
-def test_cover_stays_above_controls(window, app):
+@pytest.fixture
+def playback(window, tmp_path):
+    """Соединяет окно и настоящий плейлист с имитацией звука."""
+    playlist = Playlist()
+    playlist.tracks = [
+        track("first.mp3", "Первый", 60.0),
+        track("second.mp3", "Второй", 120.0),
+    ]
+    playlist.set_current(0)
+    snapshot = SimpleNamespace(
+        state=PlaybackState.PLAYING, duration=60.0, position=12.5, volume=0.4
+    )
+    player = Mock(snapshot=Mock(return_value=snapshot))
+    window.connect_player(tmp_path, player, playlist)
+    return player, playlist, snapshot
+
+
+def test_track_information_stays_above_controls(window, app):
     """Проверяет вертикальную раскладку при минимальном размере окна."""
     window.resize(window.minimumSize())
     window.show()
     app.processEvents()
 
     widgets = (
-        window.art, window.title, window.artist,
+        window.title, window.artist,
         window.progress, window.toggle, window.volume,
     )
     for upper, lower in zip(widgets, widgets[1:]):
@@ -108,28 +123,17 @@ def test_format_time_rejects_invalid_values(seconds):
         format_time(seconds)
 
 
-def test_stop_play_keeps_position(window, tmp_path, monkeypatch):
+def test_stop_play_keeps_position(window, playback, monkeypatch):
     """Выделение другой строки не сбрасывает паузу и позицию трека."""
-    class State(Enum):
-        READY = auto()
-        PLAYING = auto()
-        PAUSED = auto()
-        ENDED = auto()
-
-    current = track("first.mp3", "Первый", 60.0)
-    other = track("second.mp3", "Второй", 60.0)
-    playlist = Mock(tracks=[current, other], index=0)
-    playlist.current.return_value = current
-    playlist.add_files.return_value = 0
-    snapshot = SimpleNamespace(
-        state=State.PLAYING, duration=60.0, position=12.5, volume=0.4
+    player, playlist, snapshot = playback
+    player.pause.side_effect = lambda: setattr(
+        snapshot, "state", PlaybackState.PAUSED
     )
-    player = Mock()
-    player.snapshot.return_value = snapshot
-    player.pause.side_effect = lambda: setattr(snapshot, "state", State.PAUSED)
-    player.play.side_effect = lambda: setattr(snapshot, "state", State.PLAYING)
-
-    window.connect_player(tmp_path, player, playlist, State)
+    player.play.side_effect = lambda: setattr(
+        snapshot, "state", PlaybackState.PLAYING
+    )
+    monkeypatch.setattr(playlist, "add_files", Mock(return_value=0))
+    monkeypatch.setattr(playlist, "next", Mock(wraps=playlist.next))
     assert window.progress.value() == 12500
     assert window.volume.value() == 40
 
@@ -138,6 +142,7 @@ def test_stop_play_keeps_position(window, tmp_path, monkeypatch):
     assert not player.play.called
     selected_row = window.tracks.topLevelItem(1)
     window.tracks.setCurrentItem(selected_row)
+    current = playlist.current()
     monkeypatch.setattr(
         QFileDialog, "getOpenFileNames", lambda *args: ([current.path], "")
     )
@@ -156,39 +161,18 @@ def test_stop_play_keeps_position(window, tmp_path, monkeypatch):
     playlist.next.assert_not_called()
 
 
-def test_play_error_keeps_loaded_track_selected(window, tmp_path):
-    """Показывает загруженный файл, даже если запуск звука завершился ошибкой."""
-    class State(Enum):
-        EMPTY = auto()
-        READY = auto()
-        PLAYING = auto()
-        PAUSED = auto()
-        ENDED = auto()
-
-    first = track("first.mp3", "Первый", 60.0)
-    second = track("second.mp3", "Второй", 120.0)
-    playlist = Mock(tracks=[first, second], index=0)
-    playlist.current.side_effect = lambda: playlist.tracks[playlist.index]
-    playlist.set_current.side_effect = lambda row: setattr(playlist, "index", row)
-
-    def next_track():
-        playlist.index = 1
-        return second
-
-    playlist.next.side_effect = next_track
-    snapshot = SimpleNamespace(
-        state=State.PLAYING, duration=60.0, position=12.5, volume=0.4
-    )
-    player = Mock(snapshot=Mock(return_value=snapshot))
+def test_play_error_keeps_loaded_track_selected(window, playback):
+    """Показывает загруженный файл после ошибки запуска звука."""
+    player, playlist, snapshot = playback
+    second = playlist.tracks[1]
 
     def load_second(path, duration):
-        snapshot.state = State.READY
+        snapshot.state = PlaybackState.READY
         snapshot.duration = duration
         snapshot.position = 0.0
 
     player.load.side_effect = load_second
     player.play.side_effect = PlayerError("Ошибка запуска")
-    window.connect_player(tmp_path, player, playlist, State)
 
     window.next.click()
 
@@ -198,3 +182,28 @@ def test_play_error_keeps_loaded_track_selected(window, tmp_path):
     assert window.duration.text() == "02:00"
     assert window.tracks.currentItem() is window.tracks.topLevelItem(1)
     assert window.statusBar().currentMessage() == "Ошибка запуска"
+
+
+def test_window_uses_only_text_metadata(window, tmp_path):
+    """Показывает теги трека без обращения к его обложке."""
+    class TrackWithPicture(SimpleNamespace):
+        @property
+        def picture(self):
+            """Фиксирует попытку обратиться к данным обложки из окна."""
+            raise AssertionError("Окно запросило обложку.")
+
+    song = TrackWithPicture(
+        title="Название", artist="Исполнитель", duration=125,
+    )
+    playlist = Mock(tracks=[song], index=0)
+    playlist.current.return_value = song
+    snapshot = SimpleNamespace(
+        state=PlaybackState.EMPTY, duration=0, position=0, volume=0.8,
+    )
+    player = Mock(snapshot=Mock(return_value=snapshot))
+
+    window.connect_player(tmp_path, player, playlist)
+
+    assert window.title.text() == "Название"
+    assert window.artist.text() == "Исполнитель"
+    assert window.duration.text() == "02:05"

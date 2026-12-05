@@ -1,8 +1,6 @@
 # mp3_player
 
-Командный проект локального MP3-плеера на Python и PyQt6. Слева в окне расположены обложка, название трека, исполнитель, время и управление воспроизведением. Справа находится плейлист с кнопкой «Добавить MP3».
-
-Обложка берётся из тегов текущего MP3. Если обложки нет или изображение повреждено, область обложки остаётся пустой.
+Локальный MP3-плеер на Python и PyQt6. В левой панели видны название, исполнитель и длительность текущего трека. Там же находятся ползунки и кнопки управления. Справа — плейлист с кнопкой «Добавить MP3». Плейлист хранится в локальном JSON-файле.
 
 ## Сценарии работы плеера
 
@@ -16,10 +14,10 @@
 | Участник | Зона ответственности | Файлы внутри `mp3_player/` |
 | --- | --- | --- |
 | А | Воспроизведение, пауза, перемотка, громкость и состояние трека | `retroplayer/player.py`, `retroplayer/playback.py`, `tests/test_player.py`, `tests/test_playback.py` |
-| Б | Плейлист, чтение метаданных и обложек MP3, аргументы запуска, пути и исключения | `retroplayer/playlist.py`, `retroplayer/tags.py`, `retroplayer/cli.py`, `retroplayer/paths.py`, `retroplayer/errors.py`, `tests/test_playlist.py`, `tests/test_tags.py`, `tests/test_cli.py`, `tests/test_paths.py` |
-| В | Окно, элементы управления, оформление, показ обложки и сборка приложения | `main.py`, `retroplayer/gui.py`, `retroplayer/style.py`, `retroplayer/style.qss`, `retroplayer/artwork.py`, `retroplayer/utils.py`, `retroplayer/fonts/`, `tests/test_artwork.py`, `tests/test_ui_logic.py`, `tests/test_main.py` |
+| Б | Плейлист, чтение метаданных MP3, аргументы запуска, пути и исключения | `retroplayer/playlist.py`, `retroplayer/tags.py`, `retroplayer/cli.py`, `retroplayer/paths.py`, `retroplayer/errors.py`, `tests/test_playlist.py`, `tests/test_tags.py`, `tests/test_cli.py`, `tests/test_paths.py` |
+| В | Окно, элементы управления, оформление и сборка приложения | `main.py`, `retroplayer/gui.py`, `retroplayer/gui.ui`, `retroplayer/style.qss`, `retroplayer/utils.py`, `retroplayer/fonts/`, `tests/test_ui_logic.py`, `tests/test_main.py` |
 
-Обложка приходит в `Track.picture` в виде байтов изображения или `None`. Автопереход срабатывает, когда звуковой модуль сообщает `PlaybackState.ENDED`.
+Автопереход срабатывает, когда звуковой модуль сообщает `PlaybackState.ENDED`.
 
 Шрифт Manrope распространяется по лицензии SIL Open Font License. [Лицензия](retroplayer/fonts/OFL.txt) · [Источник шрифта](https://github.com/google/fonts/tree/main/ofl/manrope)
 
@@ -70,4 +68,4 @@ python -m pytest
 
 При активированном окружении та же команда работает из корня клона.
 
-Чтобы проверить только часть В из `mp3_player/`, добавьте к команде пути `tests/test_artwork.py`, `tests/test_ui_logic.py` и `tests/test_main.py`.
+Чтобы проверить только часть В из `mp3_player/`, добавьте к команде пути `tests/test_ui_logic.py` и `tests/test_main.py`.

@@ -5,7 +5,6 @@ from retroplayer.errors import PlaylistError
 from pathlib import Path
 import pytest
 import json
-import base64
 
 
 # test for add_file()
@@ -22,7 +21,6 @@ def test_add_files(monkeypatch, tmp_path):
             title=Path(path).stem,
             artist="Artist",
             duration=100,
-            picture=None,
         )
 
     monkeypatch.setattr("retroplayer.playlist.read_track", fake_read_track)
@@ -47,7 +45,6 @@ def test_add_files_skips_duplicates(monkeypatch, tmp_path):
             title="Song",
             artist="Artist",
             duration=100,
-            picture=None,
         )
 
     monkeypatch.setattr("retroplayer.playlist.read_track", fake_read_track)
@@ -77,102 +74,16 @@ def test_add_files_skips_missing_files():
     assert added == 0
     assert playlist.tracks == []
 
-# tests for add_folder()
-def test_add_folder(monkeypatch, tmp_path):
-    music_folder = tmp_path / "music"
-    subfolder = music_folder / "albums"
 
-    subfolder.mkdir(parents=True)
-
-    first_file = music_folder / "first.mp3"
-    second_file = subfolder / "second.mp3"
-
-    first_file.write_bytes(b"fake mp3")
-    second_file.write_bytes(b"fake mp3")
-
-    def fake_read_track(path):
-        return Track(
-            path=str(path),
-            title=Path(path).stem,
-            artist="Artist",
-            duration=100,
-            picture=None,
-        )
-
-    monkeypatch.setattr("retroplayer.playlist.read_track", fake_read_track)
-
-    playlist = Playlist()
-    added = playlist.add_folder(music_folder)
-
-    assert added == 2
-    assert len(playlist.tracks) == 2
-
-
-def test_add_folder_empty(monkeypatch, tmp_path):
-    empty_folder = tmp_path / "empty"
-    empty_folder.mkdir()
-
-    playlist = Playlist()
-    added = playlist.add_folder(empty_folder)
-
-    assert added == 0
-    assert playlist.tracks == []
-
-
-# test for remove()
 def create_playlist():
     playlist = Playlist()
     playlist.tracks = [
-        Track("a.mp3", "A", "Artist", 100, None),
-        Track("b.mp3", "B", "Artist", 100, None),
-        Track("c.mp3", "C", "Artist", 100, None),
+        Track("a.mp3", "A", "Artist", 100),
+        Track("b.mp3", "B", "Artist", 100),
+        Track("c.mp3", "C", "Artist", 100),
     ]
     playlist.index = 1
     return playlist
-
-
-def test_remove_track():
-    playlist = create_playlist()
-
-    playlist.remove(0)
-
-    assert len(playlist.tracks) == 2
-    assert playlist.tracks[0].title == "B"
-    assert playlist.index == 0
-
-
-def test_remove_current_track():
-    playlist = create_playlist()
-
-    playlist.remove(1)
-
-    assert len(playlist.tracks) == 2
-    assert playlist.tracks[playlist.index].title == "C"
-    assert playlist.index == 1
-
-
-def test_remove_last_track():
-    playlist = create_playlist()
-    playlist.index = 2
-
-    playlist.remove(2)
-
-    assert len(playlist.tracks) == 2
-    assert playlist.index == 1
-
-
-def test_remove_from_empty_playlist():
-    playlist = Playlist()
-
-    with pytest.raises(PlaylistError):
-        playlist.remove(0)
-
-
-def test_remove_invalid_index():
-    playlist = create_playlist()
-
-    with pytest.raises(PlaylistError):
-        playlist.remove(10)
 
 
 # test for set_current() and current()
@@ -284,7 +195,7 @@ def test_next_shuffle(monkeypatch):
 
 def test_next_shuffle_single_track():
     playlist = Playlist()
-    playlist.tracks = [Track("a.mp3", "A", "Artist", 100, None)]
+    playlist.tracks = [Track("a.mp3", "A", "Artist", 100)]
     playlist.index = 0
     playlist.shuffle = True
 
@@ -337,7 +248,7 @@ def test_prev_shuffle(monkeypatch):
 
 def test_prev_shuffle_single_track():
     playlist = Playlist()
-    playlist.tracks = [Track("a.mp3", "A", "Artist", 100, None)]
+    playlist.tracks = [Track("a.mp3", "A", "Artist", 100)]
     playlist.index = 0
     playlist.shuffle = True
 
@@ -357,8 +268,6 @@ def test_save_playlist(tmp_path):
     playlist.shuffle = True
     playlist.repeat = "all"
 
-    playlist.tracks[0].picture = b"fake image data"
-
     json_path = tmp_path / "playlist.json"
     playlist.save(json_path)
 
@@ -370,8 +279,7 @@ def test_save_playlist(tmp_path):
     assert data["tracks"][0]["artist"] == "Artist"
     assert data["tracks"][0]["duration"] == 100
 
-    assert base64.b64decode(data["tracks"][0]["picture"]) == b"fake image data"
-    assert data["tracks"][1]["picture"] is None
+    assert all("picture" not in track for track in data["tracks"])
 
     assert data["current"] == "b.mp3"
     assert data["shuffle"] is True
@@ -394,7 +302,8 @@ def test_save_empty_playlist(tmp_path):
 
 
 # test for load()
-def test_load_playlist(tmp_path):
+def test_load_playlist_with_legacy_picture(tmp_path):
+    """Восстанавливает плейлист с прежним полем обложки."""
     first_file = tmp_path / "a.mp3"
     second_file = tmp_path / "b.mp3"
 
@@ -410,14 +319,13 @@ def test_load_playlist(tmp_path):
                 "title": "A",
                 "artist": "Artist",
                 "duration": 100,
-                "picture": base64.b64encode(b"cover").decode("ascii"),
+                "picture": "устаревшие данные обложки",
             },
             {
                 "path": str(second_file),
                 "title": "B",
                 "artist": "Artist",
                 "duration": 150,
-                "picture": None,
             },
         ],
         "current": str(second_file),
@@ -431,9 +339,7 @@ def test_load_playlist(tmp_path):
     playlist.load(json_path)
 
     assert len(playlist.tracks) == 2
-    assert playlist.tracks[0].title == "A"
-    assert playlist.tracks[0].picture == b"cover"
-    assert playlist.tracks[1].picture is None
+    assert playlist.tracks[0] == Track(str(first_file), "A", "Artist", 100)
     assert playlist.index == 1
     assert playlist.current().title == "B"
     assert playlist.shuffle is True
@@ -453,14 +359,12 @@ def test_load_skips_missing_tracks(tmp_path):
                 "title": "A",
                 "artist": "Artist",
                 "duration": 100,
-                "picture": None,
             },
             {
                 "path": str(tmp_path / "missing.mp3"),
                 "title": "B",
                 "artist": "Artist",
                 "duration": 150,
-                "picture": None,
             },
         ],
         "current": str(tmp_path / "missing.mp3"),

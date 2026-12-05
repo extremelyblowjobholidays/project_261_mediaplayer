@@ -13,9 +13,5 @@ class PlaylistError(RetroPlayerError):
     """Ошибка работы с плейлистом или файлами треков."""
 
 
-class AnalysisError(RetroPlayerError):
-    """Ошибка анализа звука."""
-
-
 class ConfigError(RetroPlayerError):
     """Ошибка настроек и путей."""

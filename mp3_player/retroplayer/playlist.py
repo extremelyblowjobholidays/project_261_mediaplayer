@@ -1,6 +1,6 @@
-# playlist.py
+"""Хранит список MP3 и сохраняет его в локальный файл."""
+
 import json
-import base64
 import random
 from pathlib import Path
 
@@ -51,7 +51,7 @@ class Playlist:
 
             if track.duration == 0.0:
                 continue
-            
+
             self.tracks.append(track)
             existing_paths.add(normalized_path)
             added += 1
@@ -60,50 +60,6 @@ class Playlist:
             self.index = 0
 
         return added
-
-    
-    def add_folder(self, folder):
-        """добавляет MP3-файлы из папки и её подпапок
-
-        Args:
-            folder: путь к папке с музыкальными файлами
-
-        Returns:
-            количество добавленных треков
-        """
-        folder_path = Path(folder)
-
-        if not folder_path.exists():
-            raise PlaylistError(f"Папка не найдена: {folder}")
-
-        if not folder_path.is_dir():
-            raise PlaylistError(f"Указанный путь не является папкой: {folder}")
-
-        mp3_files = folder_path.rglob("*")
-        return self.add_files(mp3_files)
-
-    
-    def remove(self, index):
-        """удаляет трек из плейлиста
-
-        Args:
-            index: индекс трека, который нужно удалить
-
-        Raises:
-            PlaylistError: если индекс выходит за границы плейлиста
-        """
-        if not isinstance(index, int) or index < 0 or index >= len(self.tracks):
-            raise PlaylistError(f"Некорректный индекс трека: {index}")
-
-        del self.tracks[index]
-
-        if not self.tracks:
-            self.index = -1
-        elif index < self.index:
-            self.index -= 1
-        elif index == self.index and self.index >= len(self.tracks):
-            self.index = len(self.tracks) - 1
-
 
     def set_current(self, index):
         """устанавливает текущий трек по индексу
@@ -210,7 +166,6 @@ class Playlist:
                     "path": track.path,
                     "title": track.title,
                     "artist": track.artist,
-                    "picture": (base64.b64encode(track.picture).decode("ascii") if track.picture is not None else None),
                     "duration": track.duration,
                 }
                 for track in self.tracks
@@ -229,7 +184,9 @@ class Playlist:
 
             
     def load(self, json_path):
-        """загружает плейлист из JSON-файла
+        """Загружает плейлист из JSON-файла.
+
+        Поле с обложкой из старых файлов игнорируется.
 
         Args:
             json_path: путь к JSON-файлу с сохранённым плейлистом
@@ -263,21 +220,12 @@ class Playlist:
                 if not track_path.is_file():
                     continue
 
-                picture_data = track_data.get("picture")
-
-                picture = (
-                    base64.b64decode(picture_data, validate=True)
-                    if picture_data is not None
-                    else None
-                )
-
                 loaded_tracks.append(
                     Track(
                         path=track_data["path"],
                         title=track_data["title"],
                         artist=track_data["artist"],
                         duration=track_data["duration"],
-                        picture=picture,
                     )
                 )
 
