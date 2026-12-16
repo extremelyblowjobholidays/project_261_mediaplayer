@@ -1,7 +1,6 @@
 """Хранит список MP3 и сохраняет его в локальный файл."""
 
 import json
-import random
 from pathlib import Path
 
 from retroplayer.errors import PlaylistError
@@ -75,7 +74,6 @@ class Playlist:
 
         self.index = index
 
-    
     def current(self):
         """возвращает текущий трек
 
@@ -87,73 +85,6 @@ class Playlist:
 
         return self.tracks[self.index]
 
-    
-    def next(self, auto=False):
-        """переходит к следующему треку
-
-        Args:
-            auto: автоматический переход после окончания трека
-
-        Returns:
-            следующий объект Track или None, если переход невозможен
-        """
-        if not self.tracks:
-            return None
-
-        if self.repeat == "one" and auto:
-            return self.current()
-
-        if self.shuffle:
-            if len(self.tracks) == 1:
-                return None
-
-            available_indices = [i for i in range(len(self.tracks)) if i != self.index]
-
-            self.index = random.choice(available_indices)
-            return self.current()
-
-        next_index = self.index + 1
-
-        if next_index < len(self.tracks):
-            self.index = next_index
-        elif self.repeat == "all":
-            self.index = 0
-        else:
-            return None
-
-        return self.current()
-
-
-    def prev(self):
-        """переходит к предыдущему треку
-
-        Returns:
-            предыдущий объект Track или None, если переход невозможен
-        """
-        if not self.tracks:
-            return None
-
-        if self.shuffle:
-            if len(self.tracks) == 1:
-                return None
-
-            available_indices = [i for i in range(len(self.tracks)) if i != self.index]
-
-            self.index = random.choice(available_indices)
-            return self.current()
-
-        previous_index = self.index - 1
-
-        if previous_index >= 0:
-            self.index = previous_index
-        elif self.repeat == "all":
-            self.index = len(self.tracks) - 1
-        else:
-            return None
-
-        return self.current()
-
-    
     def save(self, json_path):
         """сохраняет плейлист в JSON-файл
 
@@ -182,7 +113,6 @@ class Playlist:
         with open(json_path, "w", encoding="utf-8") as file:
             json.dump(data, file, ensure_ascii=False, indent=4)
 
-            
     def load(self, json_path):
         """Загружает плейлист из JSON-файла.
 

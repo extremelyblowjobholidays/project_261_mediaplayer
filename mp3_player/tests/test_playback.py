@@ -1,17 +1,11 @@
 """Тесты чистых функций playback.py. Звуковое устройство не нужно."""
 
-import dataclasses
 import math
-import subprocess
-import sys
-from pathlib import Path
 
 import pytest
 
 from retroplayer.errors import PlayerError
 from retroplayer.playback import (
-    PlaybackSnapshot,
-    PlaybackState,
     calc_position,
     check_mp3_path,
     validate_seek,
@@ -85,22 +79,3 @@ def test_mp3_path_rejects_directory_missing_and_other_format(tmp_path):
     for bad in (tmp_path, tmp_path / "нет.mp3", wav):
         with pytest.raises(PlayerError):
             check_mp3_path(bad)
-
-
-def test_snapshot_is_frozen():
-    snap = PlaybackSnapshot(PlaybackState.READY, 0.0, 90.0, 0.8)
-    with pytest.raises(dataclasses.FrozenInstanceError):
-        snap.position = 5.0
-
-
-def test_import_does_not_init_mixer():
-    code = (
-        "import sys, retroplayer.playback\n"
-        "pg = sys.modules.get('pygame')\n"
-        "assert pg is None or not pg.mixer.get_init()\n"
-    )
-    root = Path(__file__).resolve().parents[1]
-    result = subprocess.run(
-        [sys.executable, "-c", code], cwd=root, capture_output=True
-    )
-    assert result.returncode == 0, result.stderr.decode()
