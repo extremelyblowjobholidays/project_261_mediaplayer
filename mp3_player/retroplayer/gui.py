@@ -105,8 +105,6 @@ class MainWindow(QWidget):
         for track in self.playlist.tracks[first:]:
             validate_track(track)
             self.tracks.addItem(track.title)
-        if self.tracks.currentRow() < 0 and self.tracks.count() > 0:
-            self.tracks.setCurrentRow(max(0, self.playlist.index))
         self.start_button.setEnabled(self.tracks.count() > 0)
 
     def _run(self, action=None) -> None:
