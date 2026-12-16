@@ -38,10 +38,12 @@ def test_add_and_start(window, tmp_path, monkeypatch):
     monkeypatch.setattr("retroplayer.playlist.read_track", reader)
 
     window.add_button.click()
-    assert window.tracks.currentItem().text() == "Песня"
+    assert window.tracks.item(0).text() == "Песня"
+    assert window.tracks.currentRow() == -1
     assert window.info.text() == "Песня — Группа"
     assert window.time.text() == "00:00 / 02:05"
 
+    window.tracks.setCurrentRow(0)
     window.start_button.click()
     window.player.load.assert_called_once_with(str(path), 125)
     window.player.play.assert_called_once_with()
