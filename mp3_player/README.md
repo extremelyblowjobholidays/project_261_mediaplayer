@@ -1,39 +1,67 @@
 # mp3_player
 
-Командный проект на Python и PyQt6. Плеер открывает локальные MP3, показывает название, исполнителя и длительность, переключает треки и управляет громкостью и перемоткой.
+Локальный MP3-плеер на Python и PyQt6. Под кнопкой «Добавить MP3» находится список треков. Ниже показаны название, исполнитель и длительность текущего трека, три кнопки воспроизведения и два ползунка. Плейлист хранится в локальном JSON-файле.
 
-Одна кнопка Stop/Play останавливает трек на текущей позиции и продолжает с неё. GIF справа воспроизводится вместе с треком и замирает на текущем кадре при остановке. Когда трек доигрывает, начинается следующий, а после последнего снова играет первый.
+## Сценарии работы плеера
 
-Текущее состояние проекта — каркас с файлами для реализации и тестов.
+- Нажмите «Добавить MP3» и выберите файлы на компьютере.
+- Выделите строку и нажмите «Старт», чтобы запустить выбранный трек с начала.
+- Нажмите «Стоп», чтобы приостановить звук, и «Продолжить», чтобы вернуться к сохранённой позиции.
+- Используйте верхний ползунок для перемотки и нижний для громкости.
 
 ## Распределение работы
 
-| Участник | Модули | Тесты |
+| Участник | Зона ответственности | Файлы внутри `mp3_player/` |
 | --- | --- | --- |
-| А | `retroplayer/player.py`, `retroplayer/playback.py` | `tests/test_player.py`, `tests/test_playback.py` |
-| Б | `retroplayer/errors.py`, `retroplayer/paths.py`, `retroplayer/tags.py`, `retroplayer/playlist.py`, `retroplayer/cli.py` | `tests/test_playlist.py`, `tests/test_tags.py`, `tests/test_paths.py`, `tests/test_cli.py` |
-| В | `main.py`, `retroplayer/gui.py`, `retroplayer/style.py`, `retroplayer/artwork.py`, `retroplayer/utils.py` | `tests/test_artwork.py`, `tests/test_ui_logic.py` |
+| А | Воспроизведение, пауза, перемотка, громкость и состояние трека | `retroplayer/player.py`, `retroplayer/playback.py`, `tests/test_player.py`, `tests/test_playback.py` |
+| Б | Плейлист, чтение метаданных MP3, аргументы запуска, пути и исключения | `retroplayer/playlist.py`, `retroplayer/tags.py`, `retroplayer/cli.py`, `retroplayer/paths.py`, `retroplayer/errors.py`, `tests/test_playlist.py`, `tests/test_tags.py`, `tests/test_cli.py`, `tests/test_paths.py` |
+| В | Окно, элементы управления и сборка приложения | `main.py`, `retroplayer/gui.py`, `retroplayer/utils.py`, `tests/test_ui_logic.py`, `tests/conftest.py` |
 
-В `assets/` лежат GIF и статичная PNG для области текущего трека. Зависимости перечислены в `requirements.txt`.
+## Установка
 
-## Команды из корня репозитория
+Команды рассчитаны на Python 3.12. Выполняйте их из корня проекта.
 
-Установка зависимостей
+### Windows PowerShell
+
+```powershell
+cd mp3_player
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+В следующих разделах запускайте `python` через `.\.venv\Scripts\python.exe`. Этот способ работает без активации окружения.
+
+### macOS и Linux
 
 ```bash
+cd mp3_player
+python3 -m venv .venv
+source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-Запуск приложения после реализации точки входа
+## Запуск
+
+Запустите плеер из каталога `mp3_player/` через Python из виртуального окружения.
 
 ```bash
 python main.py
-python main.py --music-dir music --data-dir data --playlist lists/main.json
-python main.py --animation assets/chrome-loop.gif --cover assets/chrome-loop.png
 ```
 
-Запуск тестов после их добавления
+При запуске можно указать свои пути к папке музыки, папке данных и файлу плейлиста. Относительные пути отсчитываются от текущего каталога.
 
 ```bash
-pytest
+python main.py --music-dir music --data-dir data --playlist lists/main.json
 ```
+
+## Тесты
+
+Запустите все тесты из каталога `mp3_player/` через Python из виртуального окружения.
+
+```bash
+python -m pytest
+```
+
+При активированном окружении та же команда работает из корня проекта.
+
+Чтобы проверить только часть В из `mp3_player/`, выполните `python -m pytest tests/test_ui_logic.py`.
