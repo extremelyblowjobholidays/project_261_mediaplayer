@@ -1,6 +1,4 @@
 """Адаптер pygame.mixer.music: один аудиопоток и его состояния.
-
-Интерфейс (участник В) обращается к звуку только через AudioPlayer.
 """
 
 from __future__ import annotations
