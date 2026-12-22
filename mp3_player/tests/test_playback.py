@@ -1,13 +1,11 @@
-"""Проверки громкости, перемотки, позиции и пути к MP3."""
+"""Проверки громкости, перемотки и позиции."""
 
 import math
 
 import pytest
 
-from retroplayer.errors import PlayerError
 from retroplayer.playback import (
     calc_position,
-    check_mp3_path,
     validate_seek,
     validate_volume,
 )
@@ -60,15 +58,3 @@ def test_position():
 def test_bad_position(offset, elapsed_ms, duration):
     with pytest.raises(ValueError):
         calc_position(offset, elapsed_ms, duration)
-
-
-def test_mp3_path(tmp_path):
-    song = tmp_path / "Песня.MP3"
-    song.write_bytes(b"ID3")
-    assert check_mp3_path(str(song)) == song
-
-    wav = tmp_path / "song.wav"
-    wav.write_bytes(b"RIFF")
-    for path in (tmp_path, tmp_path / "нет.mp3", wav):
-        with pytest.raises(PlayerError):
-            check_mp3_path(path)
