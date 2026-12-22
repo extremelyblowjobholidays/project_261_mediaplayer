@@ -1,8 +1,6 @@
 """Адаптер pygame.mixer.music: один аудиопоток и его состояния.
 """
 
-from __future__ import annotations
-
 from pathlib import Path
 
 import pygame
